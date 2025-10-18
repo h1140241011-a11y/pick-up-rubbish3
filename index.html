@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>SDGs性別平權</title>
+  <style>
+    :root{
+      --sky:#c7e6ff;--hill:#8ec07c;--grass:#b7e4a8;--path:#d9c8a2;--hut:#a67743;--hut-dark:#6e4a23;--ink:#0f2a37;--panel:rgba(255,255,255,.9);--accent:#0ea5e9;--ok:#16a34a;--warn:#ef4444;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Noto Sans TC","PingFang TC",Helvetica,Arial,sans-serif;color:var(--ink);background:linear-gradient(#c7e6ff 40%, #b7e4a8 40%)}
+
+    header{position:fixed;inset:12px 12px auto 12px;display:flex;align-items:flex-start;gap:12px;z-index:30}
+    .title{font-weight:900;font-size:clamp(18px,3vw,28px);background:var(--panel);padding:8px 12px;border-radius:12px}
+    .score{margin-left:auto;background:var(--panel);padding:8px 12px;border-radius:12px;font-weight:800}
+
+    main{position:relative;height:100%;width:100%;overflow:hidden}
+    .hill{position:absolute;left:-10%;right:-10%;top:18%;height:28%;background:radial-gradient(120% 100% at 50% 100%, #6fb06a 0%, #8ec07c 60%, rgba(0,0,0,0) 61%);opacity:.7}
+    .path{position:absolute;left:10%;right:10%;top:48%;bottom:6%;background:repeating-linear-gradient( 15deg, var(--path) 0 20px, #e7d8b9 20px 40px );border-radius:30px;filter:brightness(0.98)}
+
+    .village{position:absolute;inset:12% 6% 10% 6%;}
+    .grid{position:relative;width:100%;height:100%}
+
+    /* 茅草屋 */
+    .hut{position:absolute;width:110px;height:110px;cursor:pointer;border:none;background:transparent;transform:translate(-50%,-50%);}
+    .hut:focus-visible{outline:3px solid rgba(14,165,233,.5);border-radius:14px}
+    .roof{position:absolute;left:50%;top:0;transform:translateX(-50%);width:120px;height:54px;background:linear-gradient(#d1a65b,#a67743 60%, #8b5d2a);clip-path:polygon(6% 100%, 50% 0, 94% 100%);filter:drop-shadow(0 4px 0 rgba(0,0,0,.1))}
+    .body{position:absolute;left:50%;top:42px;transform:translateX(-50%);width:92px;height:62px;background:linear-gradient(#b9894e,#8b5d2a);border-radius:6px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+    .door{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);width:26px;height:34px;background:#3a2a16;border-radius:4px;box-shadow:inset 0 8px 0 rgba(255,255,255,.05)}
+    .smoke{position:absolute;left:70px;top:-8px;width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.6);filter:blur(1px);animation:smoke 2.8s infinite ease-in-out}
+    @keyframes smoke{0%{transform:translateY(0) scale(1);opacity:.7}100%{transform:translateY(-24px) scale(1.6);opacity:0}}
+
+    /* 問題對話框 */
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:40}
+    .modal.show{display:flex}
+    .card{background:#fff;border-radius:16px;padding:18px;max-width:min(720px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+    .q-title{font-weight:900;margin:2px 0 8px}
+    .options{display:grid;gap:8px;margin-top:8px}
+    .opt{border:1px solid #e5e7eb;border-radius:12px;padding:10px;cursor:pointer;background:#f8fafc;text-align:left}
+    .opt:hover{border-color:#cbd5e1;background:#f1f5f9}
+    .opt.correct{border-color:#16a34a;background:#ecfdf5}
+    .opt.wrong{border-color:#ef4444;background:#fef2f2}
+    .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+    .btn{border:none;border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer}
+    .btn.primary{background:var(--accent);color:#fff}
+    .btn.ghost{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+
+    /* 完成畫面 */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50}
+    .overlay.show{display:flex}
+    .result{background:#fff;border-radius:18px;padding:22px;max-width:min(560px,92vw);text-align:center;box-shadow:0 22px 60px rgba(0,0,0,.35)}
+    .result h2{margin:0 0 8px}
+    .result p{margin:6px 0 14px}
+
+    @media (max-width: 760px){
+      .hut{width:96px;height:96px}
+      .roof{width:100px;height:46px}
+      .body{width:80px;height:54px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">SDGs性別平權</div>
+    <div class="score">答對：<span id="right">0</span>/10</div>
+  </header>
+
+  <main>
+    <div class="hill"></div>
+    <div class="path"></div>
+    <section class="village">
+      <div class="grid" id="grid"></div>
+    </section>
+  </main>
+
+  <!-- 題目彈窗 -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true">
+    <div class="card">
+      <div class="q-title" id="qtitle">題目</div>
+      <div class="options" id="qopts"></div>
+      <div class="actions"><button class="btn ghost" id="skip">略過</button><button class="btn primary" id="next">下一題</button></div>
+    </div>
+  </div>
+
+  <!-- 結果 -->
+  <div class="overlay" id="finish">
+    <div class="result">
+      <h2 id="resultTitle">挑戰完成！</h2>
+      <p id="resultDesc">看看你的分數～</p>
+      <div class="actions">
+        <button class="btn ghost" id="retry">重新挑戰</button>
+        <a class="btn primary" id="toLevel2" href="level2.html" style="display:none">前往下一關 ▶</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 題庫（性別平權，10 題） =====
+    const QUESTIONS = [
+      {q:"聯合國 SDG 5 的核心目標是什麼？", a:["終結貧窮","實現性別平權並強化所有女性及女童的賦權","保育海洋生態","促進經濟成長"], c:1},
+      {q:"下列哪一項不屬於職場性別平權的作法？", a:["同工同酬","育嬰留職停薪制度","僅限男性申請的升遷甄選","提供防性騷擾機制"], c:2},
+      {q:"性別刻板印象的最佳描述是？", a:["每個人都能自由選擇職業","社會對男性/女性應該如何的固定期待","只有在學校才會出現","與廣告無關"], c:1},
+      {q:"以下哪個作法有助於減少教育中的性別落差？", a:["限制女生成績優異的科目","鼓勵多元科目探索並提供導師支持","只讓男生參加科展","把家政課只開給女生"], c:1},
+      {q:"關於性騷擾的敘述何者正確？", a:["僅限肢體接觸才算","只要對方感到不舒服就可能構成","關係好就不會構成","加害者性別一定是男性"], c:1},
+      {q:"家庭照顧責任應由誰承擔？", a:["女性","男性","家中年長者","所有家庭成員共同分擔"], c:3},
+      {q:"下列何者可促進校園的性別友善？", a:["嘲笑不符合性別氣質的同學","提供衛教、尊重差異的課程","規定玩具分男生女生","只成立男籃社"], c:1},
+      {q:"同工同酬的精神是？", a:["年資長者一定要領較多","只看學歷決定薪資","對等工作價值給予相等薪酬","男性家庭經濟壓力較大可多給"], c:2},
+      {q:"以下何者屬於無意識偏見（unconscious bias）？", a:["以為理工一定是男生比較適合","公開貶抑女性","規章明寫女性不得擔任主管","面試時詢問婚育計畫"], c:0},
+      {q:"遇到性別歧視時，以下哪個步驟較恰當？", a:["沉默以免惹事","記錄事證、尋求管道申訴","反過來羞辱對方","在社群公開當事人個資"], c:1}
+    ];
+
+    // ===== 村莊：10 間茅草屋（對應 10 題） =====
+    const grid = document.getElementById('grid');
+    const rightSpan = document.getElementById('right');
+
+    const used = new Set();
+    const hutPositions = [];
+    const rows = 3, cols = 4; // 排列
+    for(let i=0;i<QUESTIONS.length;i++){
+      const r = Math.floor(i/cols), c = i%cols;
+      const rx = 12 + c*(76/(cols-1)) + (Math.random()*4-2); // 百分比
+      const ry = 22 + r*(56/(rows-1)) + (Math.random()*3-1.5);
+      hutPositions.push({x:rx, y:ry});
+    }
+
+    const huts = hutPositions.map((p,idx)=> createHut(p.x, p.y, idx));
+
+    function createHut(xp, yp, idx){
+      const btn = document.createElement('button'); btn.className='hut'; btn.style.left=xp+'%'; btn.style.top=yp+'%'; btn.title = `第 ${idx+1} 間屋`;
+      btn.innerHTML = `<div class="roof"></div><div class="body"><div class="door"></div></div><div class="smoke"></div>`;
+      btn.addEventListener('click', ()=> openQuestion(idx));
+      grid.appendChild(btn); return btn;
+    }
+
+    // ===== 題目互動 =====
+    const modal = document.getElementById('modal');
+    const qtitle = document.getElementById('qtitle');
+    const qopts  = document.getElementById('qopts');
+    const nextBtn= document.getElementById('next');
+    const skipBtn= document.getElementById('skip');
+
+    let currentIdx = -1; // 題目索引
+    let answered = 0; let correct = 0;
+
+    function openQuestion(i){
+      if(used.has(i)) return; // 不能重複
+      currentIdx = i; used.add(i);
+      const item = QUESTIONS[i];
+      qtitle.textContent = `Q${i+1}. ${item.q}`;
+      qopts.innerHTML = '';
+      item.a.forEach((txt, k)=>{
+        const b = document.createElement('button'); b.className='opt'; b.textContent = txt; b.addEventListener('click', ()=> choose(k, item.c)); qopts.appendChild(b);
+      });
+      modal.classList.add('show');
+    }
+
+    function choose(k, c){
+      const btns = [...qopts.querySelectorAll('.opt')];
+      btns.forEach((b,idx)=>{ b.disabled = true; if(idx===c) b.classList.add('correct'); });
+      if(k===c){ correct++; rightSpan.textContent = correct; }
+      else{ btns[k].classList.add('wrong'); }
+      answered++;
+    }
+
+    nextBtn.addEventListener('click', ()=>{ modal.classList.remove('show'); checkFinish(); });
+    skipBtn.addEventListener('click', ()=>{ modal.classList.remove('show'); checkFinish(); });
+
+    function checkFinish(){
+      if(answered >= QUESTIONS.length){ showResult(); }
+    }
+
+    // ===== 結果 =====
+    const finish = document.getElementById('finish');
+    const resultTitle = document.getElementById('resultTitle');
+    const resultDesc  = document.getElementById('resultDesc');
+    const retryBtn    = document.getElementById('retry');
+    const toLevel2    = document.getElementById('toLevel2');
+
+    function showResult(){
+      finish.classList.add('show');
+      if(correct >= 8){
+        resultTitle.textContent = '闖關成功！';
+        resultDesc.textContent = `你答對了 ${correct}/10 題，準備前往下一關。`;
+        toLevel2.style.display = 'inline-block';
+      } else {
+        resultTitle.textContent = '差一點點！';
+        resultDesc.innerHTML = `你答對 ${correct}/10 題（需≧8）。<br>再試一次一定可以！`;
+        toLevel2.style.display = 'none';
+      }
+    }
+
+    retryBtn.addEventListener('click', ()=>{ location.reload(); });
+  </script>
+</body>
+</html>

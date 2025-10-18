@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SDGs性別平權 - 第二關：情境題</title>
+  <style>
+    :root{
+      --sky:#b8e1ff;--ground:#c9f0b4;--path:#f0deaa;--ink:#0b2940;
+      --accent:#0ea5e9;--good:#10b981;--warn:#f59e0b;--bad:#ef4444;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:"Noto Sans TC",sans-serif;
+      background:linear-gradient(180deg,var(--sky) 0 50%,var(--ground) 50% 100%);
+      color:var(--ink);
+      min-height:100vh;
+      overflow:hidden;
+    }
+    header{
+      position:fixed;top:0;left:0;right:0;
+      display:flex;justify-content:space-between;align-items:center;
+      background:rgba(255,255,255,.8);backdrop-filter:blur(6px);
+      padding:10px 18px;font-weight:900;z-index:10;
+    }
+    main{padding-top:70px;position:relative;height:100vh;overflow:hidden;}
+    .flower{
+      position:absolute;width:80px;height:80px;cursor:pointer;
+      transform:translate(-50%,-50%);
+    }
+    .petal{position:absolute;left:50%;top:50%;width:28px;height:48px;
+      background:#ffb6c1;border-radius:14px;transform-origin:bottom center;}
+    .core{position:absolute;left:50%;top:50%;width:24px;height:24px;
+      background:#ffd166;border-radius:50%;transform:translate(-50%,-50%);}
+    .stem{position:absolute;left:50%;top:60%;width:10px;height:50px;
+      background:#3aa76d;border-radius:10px;transform:translateX(-50%);}
+    .flower:hover{filter:brightness(1.1)}
+    .modal{
+      position:fixed;inset:0;background:rgba(0,0,0,.4);
+      display:none;align-items:center;justify-content:center;z-index:20;
+    }
+    .modal.show{display:flex;}
+    .card{
+      background:#fff;color:#0b2940;padding:18px;border-radius:14px;
+      width:min(90vw,700px);box-shadow:0 10px 30px rgba(0,0,0,.3);
+    }
+    .qtitle{font-weight:900;margin-bottom:10px;}
+    .bins{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .bin{
+      border:2px dashed #ccc;border-radius:10px;padding:10px;min-height:150px;
+    }
+    .chip{
+      background:#e0f2fe;border:1px solid #bae6fd;padding:6px 10px;
+      border-radius:8px;margin:5px 0;cursor:grab;
+    }
+    .overlay{
+      position:fixed;inset:0;background:rgba(0,0,0,.55);
+      display:none;align-items:center;justify-content:center;z-index:30;
+    }
+    .overlay.show{display:flex;}
+    .result{
+      background:#fff;border-radius:16px;padding:24px;text-align:center;
+      width:min(90vw,400px);
+    }
+    .btn{border:none;border-radius:8px;padding:8px 14px;font-weight:800;cursor:pointer;}
+    .btn.primary{background:var(--accent);color:#fff;}
+    .btn.ghost{border:1px solid var(--accent);color:var(--accent);background:transparent;}
+    .badge{display:inline-block;padding:6px 10px;border-radius:999px;font-weight:900;color:#fff;}
+  </style>
+</head>
+<body>
+  <header>
+    <div>SDGs性別平權 - 第二關：情境題</div>
+    <div>答對：<span id="right">0</span>/6</div>
+  </header>
+
+  <main>
+    <button class="flower" id="f1"></button>
+    <button class="flower" id="f2"></button>
+    <button class="flower" id="f3"></button>
+  </main>
+
+  <div class="modal" id="modal">
+    <div class="card">
+      <div class="qtitle" id="qTitle">題組</div>
+      <div class="bins">
+        <div class="bin" id="binGood"><b>性別平等 ✅</b></div>
+        <div class="bin" id="binBad"><b>不平等 ⛔</b></div>
+      </div>
+      <div id="cards" style="margin-top:10px;"></div>
+      <div style="text-align:right;margin-top:12px;">
+        <button class="btn ghost" id="close">關閉</button>
+        <button class="btn primary" id="submit">送出</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="finish">
+    <div class="result">
+      <h2 id="rank">你的等級：</h2>
+      <p id="summary"></p>
+      <div style="margin-top:12px;">
+        <button class="btn ghost" id="retry">再次挑戰</button>
+        <a class="btn primary" id="toLevel3" href="level3.html">前往第三關 ▶</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GROUPS=[
+      {title:'題組一：職場',items:[
+        {txt:'以能力與績效給薪（同工同酬）',t:1},
+        {txt:'升遷公告限定男性報名',t:0}
+      ]},
+      {title:'題組二：校園',items:[
+        {txt:'提供性騷擾申訴機制',t:1},
+        {txt:'家政課只開給女生',t:0}
+      ]},
+      {title:'題組三：家庭與文化',items:[
+        {txt:'家庭照顧共同分擔',t:1},
+        {txt:'只允許女性請育嬰假',t:0}
+      ]}
+    ];
+    let correct=0,answered=0;
+    const right=document.getElementById('right');
+    const f1=document.getElementById('f1'),f2=document.getElementById('f2'),f3=document.getElementById('f3');
+    [f1,f2,f3].forEach(drawFlower);
+    placeFlowers();
+
+    function drawFlower(el){
+      el.innerHTML='';
+      for(let i=0;i<6;i++){
+        const p=document.createElement('div');p.className='petal';
+        p.style.transform=`translate(-50%,-100%) rotate(${i*60}deg)`;el.appendChild(p);
+      }
+      el.appendChild(Object.assign(document.createElement('div'),{className:'core'}));
+      el.appendChild(Object.assign(document.createElement('div'),{className:'stem'}));
+    }
+    function placeFlowers(){
+      const w=innerWidth,h=innerHeight;const yMin=h*0.6,yMax=h*0.9;
+      [f1,f2,f3].forEach(f=>{
+        f.style.left=Math.random()*(w-160)+80+'px';
+        f.style.top=Math.random()*(yMax-yMin)+yMin+'px';
+      });
+    }
+    addEventListener('resize',placeFlowers);
+
+    const modal=document.getElementById('modal');
+    const qTitle=document.getElementById('qTitle');
+    const binGood=document.getElementById('binGood');
+    const binBad=document.getElementById('binBad');
+    const cards=document.getElementById('cards');
+    const closeBtn=document.getElementById('close');
+    const submitBtn=document.getElementById('submit');
+    let current=-1,placed=new Map();
+
+    [f1,f2,f3].forEach((f,i)=>f.onclick=()=>openGroup(i));
+    function openGroup(i){
+      if(f1.disabled&&f2.disabled&&f3.disabled)return;
+      if(GROUPS[i].done)return;
+      current=i;placed.clear();
+      const g=GROUPS[i];
+      qTitle.textContent=g.title+'（拖放卡片到正確框）';
+      cards.innerHTML='';
+      g.items.forEach((it,idx)=>{
+        const c=document.createElement('div');
+        c.className='chip';c.textContent=it.txt;c.draggable=true;c.dataset.i=idx;
+        c.ondragstart=e=>e.dataTransfer.setData('text',idx);
+        cards.appendChild(c);
+      });
+      modal.classList.add('show');
+    }
+
+    [binGood,binBad].forEach(bin=>{
+      bin.ondragover=e=>e.preventDefault();
+      bin.ondrop=e=>{
+        e.preventDefault();
+        const i=e.dataTransfer.getData('text');
+        const chip=cards.querySelector(`[data-i=\"${i}\"]`);
+        if(chip){bin.appendChild(chip);placed.set(i,bin===binGood?'good':'bad');}
+      };
+    });
+
+    closeBtn.onclick=()=>modal.classList.remove('show');
+    submitBtn.onclick=()=>{
+      const g=GROUPS[current];
+      if(placed.size<g.items.length){alert('還有卡片沒放喔！');return;}
+      let add=0;
+      placed.forEach((dest,i)=>{
+        const ans=g.items[i].t===1?'good':'bad';
+        if(dest===ans)add++;
+      });
+      correct+=add;answered+=g.items.length;
+      right.textContent=correct;
+      GROUPS[current].done=true;
+      modal.classList.remove('show');
+      [f1,f2,f3][current].style.filter='grayscale(1) opacity(.6)';
+      [f1,f2,f3][current].disabled=true;
+      if(answered>=6)showResult();
+    }
+
+    const overlay=document.getElementById('finish');
+    const rank=document.getElementById('rank');
+    const summary=document.getElementById('summary');
+    const retry=document.getElementById('retry');
+
+    function showResult(){
+      let level='再加油',color='var(--bad)';
+      if(correct>3){level='進步中';color='var(--warn)';}
+      if(correct>=6){level='平權達人';color='var(--good)';}
+      rank.innerHTML=`你的等級：<span class=\"badge\" style=\"background:${color}\">${level}</span>`;
+      summary.textContent=`你答對 ${correct}/6 題`;
+      overlay.classList.add('show');
+    }
+    retry.onclick=()=>location.reload();
+  </script>
+</body>
+</html>

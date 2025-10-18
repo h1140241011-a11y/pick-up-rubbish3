@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SDGs 性別平權小達人｜學習證書</title>
+  <style>
+    :root{
+      --bg:#0b1220; --paper:#fff; --ink:#0b2940;
+      --accent:#0ea5e9; --muted:#64748b;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:"Noto Sans TC",sans-serif;
+      background:radial-gradient(circle at center, #122344 0%, #081425 100%);
+      color:var(--ink);
+      min-height:100vh;display:flex;align-items:center;justify-content:center;
+      flex-direction:column;padding:24px;
+    }
+    h1{color:#e6f1ff;margin-bottom:10px;}
+    .wrap{max-width:860px;width:100%;background:#fff;color:var(--ink);
+      border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.45);
+      padding:36px;position:relative;}
+    .border{position:absolute;inset:20px;border:3px double #cbd5e1;border-radius:12px;pointer-events:none;}
+    .title{text-align:center;font-weight:900;font-size:28px;letter-spacing:2px;margin-top:12px;}
+    .subtitle{text-align:center;color:#64748b;margin-bottom:20px;}
+    .name-area{text-align:center;margin:32px 0 20px;}
+    .name-box{font-size:34px;font-weight:900;border-bottom:2px solid #e2e8f0;
+      display:inline-block;min-width:300px;padding:6px 10px;}
+    .badge{display:inline-block;margin-top:10px;padding:8px 14px;border-radius:999px;
+      background:linear-gradient(90deg,#fef08a,#facc15);color:#4b3200;font-weight:900;}
+    .text{margin:22px auto 30px;text-align:center;line-height:1.7;color:#1e293b;max-width:600px;}
+    .bottom{display:flex;justify-content:space-between;align-items:flex-end;}
+    .sig{display:flex;flex-direction:column;align-items:center;}
+    .sig-line{width:220px;border-bottom:2px solid #e2e8f0;height:28px;}
+    .sig-lbl{font-size:12px;color:#64748b;margin-top:4px;}
+    .seal{width:90px;height:90px;border-radius:50%;
+      background:radial-gradient(circle at 30% 30%, #91dbff, #38bdf8);
+      box-shadow:inset 0 0 0 6px rgba(255,255,255,.8), 0 6px 18px rgba(56,189,248,.45);
+      display:flex;align-items:center;justify-content:center;
+      color:#04111b;font-weight:900;font-size:22px;}
+    .controls{margin-bottom:20px;text-align:center;}
+    input[type=text]{padding:8px 12px;border-radius:10px;border:1px solid #38bdf8;min-width:260px;}
+    button{margin-left:8px;padding:8px 14px;border:none;border-radius:8px;
+      background:#38bdf8;color:#04111b;font-weight:800;cursor:pointer;}
+    @media print{
+      body{background:#fff;}
+      .controls{display:none;}
+      .wrap{box-shadow:none;}
+    }
+  </style>
+</head>
+<body>
+
+  <div class="controls">
+    <label for="name" style="color:#e6f1ff;font-weight:700;">姓名：</label>
+    <input id="name" type="text" placeholder="請輸入你的姓名" autofocus>
+    <button id="download">下載 / 列印</button>
+  </div>
+
+  <div class="wrap">
+    <div class="border"></div>
+    <div class="title">學 習 證 書</div>
+    <div class="subtitle">Certificate of Learning Achievement</div>
+
+    <div class="name-area">
+      <div>茲證明</div>
+      <div class="name-box" id="displayName">（你的姓名）</div>
+      <div class="badge">SDGs 性別平權小達人</div>
+    </div>
+
+    <p class="text">
+      恭喜你順利完成「SDGs 性別平權」的學習任務，
+      展現對性別平等理念的理解與實踐能力。<br>
+      特此頒發此證書，以茲鼓勵。
+    </p>
+
+    <div class="bottom">
+      <div>
+        日期：<span id="date"></span><br>
+        編號：SDG5-<span id="code"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:20px;">
+        <div class="sig">
+          <div class="sig-line"></div>
+          <div class="sig-lbl">指導 / 核發單位</div>
+        </div>
+        <div class="seal">SDG 5</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const nameInput=document.getElementById('name');
+const nameDisplay=document.getElementById('displayName');
+const downloadBtn=document.getElementById('download');
+const KEY='sdg_cert_name';
+
+// 初始化
+(function(){
+  const qs=new URLSearchParams(location.search);
+  const fromQS=qs.get('name');
+  let fromLS='';
+  try{fromLS=localStorage.getItem(KEY)||'';}catch{}
+  const name=fromQS||fromLS||'';
+  if(name){nameInput.value=name;}
+  updateName();
+  const d=new Date();
+  const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');
+  document.getElementById('date').textContent=`${y}-${m}-${day}`;
+  document.getElementById('code').textContent=`${y}${m}${day}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
+})();
+
+function updateName(){
+  const name=(nameInput.value||'').trim();
+  nameDisplay.textContent=name||'（你的姓名）';
+  try{localStorage.setItem(KEY,name);}catch{}
+}
+
+nameInput.addEventListener('input',updateName);
+downloadBtn.addEventListener('click',()=>{
+  updateName();
+  window.print();
+});
+</script>
+
+</body>
+</html>
